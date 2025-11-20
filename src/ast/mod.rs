@@ -1590,6 +1590,20 @@ pub enum CreateMirror {
     Select(CreateMirrorForSelect),
 }
 
+/// CREATE MIGRATION migration_name
+/// FROM peer_1 TO peer_2
+#[derive(Debug, Clone, PartialEq, PartialOrd, Eq, Ord, Hash)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[cfg_attr(feature = "visitor", derive(Visit, VisitMut))]
+pub struct CreateMigration {
+    // Name of the migration job.
+    pub migration_name: ObjectName,
+    // name of the source peer
+    pub source_peer: ObjectName,
+    // name of the target peer
+    pub target_peer: ObjectName,
+}
+
 /// Represents an expression assignment within a variable `DECLARE` statement.
 ///
 /// Examples:
@@ -2840,6 +2854,20 @@ pub enum Statement {
     // EXECUTE MIRROR mirror_name
     ExecuteMirror {
         mirror_name: Ident,
+    },
+    // CREATE MIGRATION migration_name
+    CreateMigration {
+        #[cfg_attr(feature = "derive-visitor", drive(skip))]
+        if_not_exists: bool,
+        migration_name: ObjectName,
+        from_peer: ObjectName,
+        to_peer: ObjectName,
+    },
+    // DROP MIGRATION [IF EXISTS] migration_name
+    DropMigration {
+        #[cfg_attr(feature = "derive-visitor", drive(skip))]
+        if_exists: bool,
+        migration_name: ObjectName,
     },
     ResyncMirror {
         #[cfg_attr(feature = "derive-visitor", drive(skip))]
@@ -4597,6 +4625,30 @@ impl fmt::Display for Statement {
                 if !with_options.is_empty() {
                     write!(f, " WITH ({})", display_comma_separated(with_options))?;
                 }
+                Ok(())
+            }
+            Statement::CreateMigration {
+                if_not_exists,
+                migration_name,
+                from_peer,
+                to_peer,
+            } => {
+                write!(
+                    f,
+                    "CREATE MIGRATION {if_not_exists}{migration_name} FROM {from_peer} TO {to_peer}",
+                    if_not_exists = if *if_not_exists { "IF NOT EXISTS " } else { "" },
+                )?;
+                Ok(())
+            }
+            Statement::DropMigration {
+                if_exists,
+                migration_name,
+            } => {
+                write!(
+                    f,
+                    "DROP MIGRATION {if_exists}{migration_name}",
+                    if_exists = if *if_exists { "IF EXISTS " } else { "" },
+                )?;
                 Ok(())
             }
             Statement::DropPeer {

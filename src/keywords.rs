@@ -434,6 +434,7 @@ define_keywords!(
     METHOD,
     MICROSECOND,
     MICROSECONDS,
+    MIGRATION,
     MILLENIUM,
     MILLENNIUM,
     MILLISECOND,

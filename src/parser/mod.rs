@@ -3233,6 +3233,8 @@ impl<'a> Parser<'a> {
             self.parse_create_peer()
         } else if self.parse_keyword(Keyword::MIRROR) {
             self.parse_create_mirror()
+        } else if self.parse_keyword(Keyword::MIGRATION) {
+            self.parse_create_migration()
         } else if self.parse_keyword(Keyword::TYPE) {
             self.parse_create_type()
         } else if self.parse_keyword(Keyword::PROCEDURE) {
@@ -4100,6 +4102,8 @@ impl<'a> Parser<'a> {
             return self.parse_drop_mirror();
         } else if self.parse_keyword(Keyword::PEER) {
             return self.parse_drop_peer();
+        } else if self.parse_keyword(Keyword::MIGRATION) {
+            return self.parse_drop_migration();
         } else if self.parse_keyword(Keyword::SECRET) {
             return self.parse_drop_secret(temporary, persistent);
         } else {
@@ -4213,6 +4217,18 @@ impl<'a> Parser<'a> {
         Ok(Statement::DropMirror {
             if_exists,
             mirror_name,
+        })
+    }
+
+    /// ```sql
+    /// DROP MIGRATION [IF EXISTS] name
+    /// ```
+    fn parse_drop_migration(&mut self) -> Result<Statement, ParserError> {
+        let if_exists = self.parse_keywords(&[Keyword::IF, Keyword::EXISTS]);
+        let migration_name = self.parse_object_name(false)?;
+        Ok(Statement::DropMigration {
+            if_exists,
+            migration_name,
         })
     }
 
@@ -9875,6 +9891,28 @@ impl<'a> Parser<'a> {
             with_options,
         })
     }
+
+    /// PeerDB-specific `CREATE MIGRATION`
+    /// example:
+    ///    CREATE MIGRATION name FROM source TO target
+    pub fn parse_create_migration(&mut self) -> Result<Statement, ParserError> {
+        let if_not_exists = self.parse_keywords(&[Keyword::IF, Keyword::NOT, Keyword::EXISTS]);
+        let migration_name = self.parse_object_name(false)?;
+
+        self.expect_keyword(Keyword::FROM)?;
+        let from_peer = self.parse_object_name(false)?;
+
+        self.expect_keyword(Keyword::TO)?;
+        let to_peer = self.parse_object_name(false)?;
+
+        Ok(Statement::CreateMigration {
+            if_not_exists,
+            migration_name,
+            from_peer,
+            to_peer,
+        })
+    }
+
 
     pub fn parse_create_mirror(&mut self) -> Result<Statement, ParserError> {
         let if_not_exists = self.parse_keywords(&[Keyword::IF, Keyword::NOT, Keyword::EXISTS]);
